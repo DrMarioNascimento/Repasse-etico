@@ -1,0 +1,133 @@
+/* Leitura e assinatura do Repasse ético. Fica fora do pacote gerado (assets/). */
+
+:root { --sinc-rodape: 0px; }
+#root main.h-dvh { height: calc(100dvh - var(--sinc-rodape)); }
+#root header > div:first-child { padding-right: 6.9rem; }
+
+/* ---------- botão Leitura ---------- */
+.sinc-btn {
+  font: 600 .875rem/1 var(--font-sans, "Inter", "Avenir Next", "Segoe UI", system-ui, sans-serif);
+  border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  position: relative;
+  min-height: 2.75rem; padding: 0 1rem; border-radius: 999px;
+  color: #16130f;
+  background: linear-gradient(180deg, #f3bd77, #e8a04a 55%, #cf8730);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .55),
+    inset 0 -3px 0 rgba(0, 0, 0, .2),
+    0 3px 0 #7a4a12,
+    0 7px 10px rgba(0, 0, 0, .35);
+  transition: transform .08s ease, box-shadow .08s ease, filter .08s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.sinc-btn:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 0 0 #7a4a12, 0 1px 2px rgba(0, 0, 0, .3);
+  filter: brightness(.95);
+}
+.sinc-btn img { width: 1.6rem; height: 1.6rem; flex: none; margin-left: -.3rem; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
+
+#sinc-abrir {
+  position: fixed; z-index: 30;
+  min-height: 2.125rem; padding: 0 .85rem;
+  top: max(.3rem, calc(env(safe-area-inset-top) - .3rem));
+  right: max(1rem, calc(50vw - 220px + 1rem));
+}
+/* área de toque de 44 px sem ocupar mais espaço na tela */
+#sinc-abrir::before { content: ""; position: absolute; inset: -5px -6px; border-radius: 999px; }
+
+/* ---------- rodapé: só a assinatura ---------- */
+#sinc-rodape {
+  position: fixed; z-index: 20; left: 0; right: 0; bottom: 0;
+  display: flex; justify-content: center;
+  background: #0c0a08;
+  border-top: 1px solid #3d3228;
+  box-shadow: 0 -3px 8px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
+  padding: .3rem .6rem max(.3rem, env(safe-area-inset-bottom));
+}
+#sinc-rodape p {
+  margin: 0; max-width: 460px; text-align: center; text-wrap: balance;
+  font: 500 .6875rem/1.35 var(--font-sans, "Inter", "Avenir Next", "Segoe UI", system-ui, sans-serif);
+  color: #b3a394;
+}
+
+/* ---------- painel de leitura ---------- */
+#sinc-leitura {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 6, 4, .88);
+  padding: max(.6rem, env(safe-area-inset-top)) max(.6rem, env(safe-area-inset-right)) max(.6rem, env(safe-area-inset-bottom)) max(.6rem, env(safe-area-inset-left));
+}
+#sinc-leitura[hidden] { display: none; }
+.sinc-painel {
+  width: 100%; max-width: min(760px, 100%);
+  max-height: 100%;
+  display: flex; flex-direction: column; min-height: 0;
+  color: #f3ecdf;
+  background: linear-gradient(180deg, #2c231b, #1d1712);
+  border: 1px solid #3d3228; border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 6px 0 #0c0a08, 0 18px 34px rgba(0, 0, 0, .55);
+  font: 400 1rem/1.55 var(--font-sans, "Inter", "Avenir Next", "Segoe UI", system-ui, sans-serif);
+}
+.sinc-topo {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .9rem 1rem .75rem 1.15rem;
+  border-bottom: 1px solid #3d3228;
+}
+.sinc-topo h2 {
+  margin: 0; min-width: 0;
+  font: 400 1.45rem/1.1 var(--font-display, "Iowan Old Style", Palatino, Georgia, serif);
+  letter-spacing: -.01em;
+}
+.sinc-topo small { display: block; margin-top: .2rem; font: 500 .8rem/1.2 var(--font-sans, system-ui, sans-serif); color: #b3a394; letter-spacing: 0; }
+.sinc-corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .85rem 1rem 1rem; }
+.sinc-corpo details {
+  margin: 0 0 .7rem;
+  background: #16130f;
+  border: 1px solid #3d3228; border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 3px 0 #0c0a08, 0 6px 10px rgba(0, 0, 0, .28);
+  overflow: hidden;
+}
+.sinc-corpo summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: .65rem;
+  min-height: 3rem; padding: .5rem .9rem;
+  font-weight: 600; font-size: 1rem; line-height: 1.25;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0));
+}
+.sinc-corpo summary::-webkit-details-marker { display: none; }
+.sinc-corpo summary::after {
+  content: ""; margin-left: auto; flex: none;
+  width: .6rem; height: .6rem; border-right: 2px solid #b3a394; border-bottom: 2px solid #b3a394;
+  transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s ease;
+}
+.sinc-corpo details[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.sinc-corpo summary:focus-visible { outline: 2px solid #e8a04a; outline-offset: -2px; }
+.sinc-corpo .sinc-bola {
+  flex: none; width: 1.05rem; height: 1.05rem; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff, var(--c) 45%, color-mix(in srgb, var(--c) 55%, #000) 100%);
+  box-shadow: 0 2px 0 rgba(5, 16, 20, .7), 0 3px 5px rgba(0, 0, 0, .35);
+}
+.sinc-texto { padding: .15rem .95rem .85rem; }
+.sinc-texto p { margin: .55rem 0 0; }
+.sinc-texto h3 { margin: 1rem 0 0; font-size: .95rem; font-weight: 700; color: var(--c, #e8a04a); }
+.sinc-texto h3 + p { margin-top: .2rem; }
+.sinc-texto strong { color: #fff; font-weight: 600; }
+.sinc-texto em { color: #e2d6c4; }
+.sinc-texto .sinc-tente {
+  margin-top: .6rem; padding: .55rem .7rem;
+  border-left: 4px solid #e8a04a; border-radius: 0 10px 10px 0;
+  background: rgba(232, 160, 74, .12);
+}
+.sinc-refs { margin: .55rem 0 0; padding-left: 1.2rem; font-size: .9rem; line-height: 1.45; color: #e2d6c4; }
+.sinc-refs li { margin-bottom: .5rem; overflow-wrap: anywhere; }
+.sinc-pe { flex: none; display: flex; justify-content: flex-end; padding: .7rem 1rem .95rem; border-top: 1px solid #3d3228; }
+
+@media (max-width: 380px) {
+  #sinc-rodape p { font-size: .625rem; }
+  #root header > div:first-child { padding-right: 6.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sinc-btn, .sinc-corpo summary::after { transition: none; }
+}
