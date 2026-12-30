@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Repasse ético">
+  <rect width="32" height="32" rx="7" fill="#16130f"/>
+  <rect x="4" y="5" width="7" height="6" rx="1.2" fill="#241c16"/>
+  <rect x="12.5" y="5" width="7" height="6" rx="1.2" fill="#8a7560"/>
+  <rect x="21" y="5" width="7" height="6" rx="1.2" fill="#241c16"/>
+  <rect x="4" y="13" width="7" height="6" rx="1.2" fill="#241c16"/>
+  <rect x="12.5" y="13" width="7" height="6" rx="1.2" fill="#e6a23c"/>
+  <rect x="21" y="13" width="7" height="6" rx="1.2" fill="#e6a23c"/>
+  <rect x="4" y="21" width="7" height="6" rx="1.2" fill="#241c16"/>
+  <rect x="12.5" y="21" width="7" height="6" rx="1.2" fill="#241c16"/>
+  <rect x="21" y="21" width="7" height="6" rx="1.2" fill="#f3ecdf"/>
+</svg>
