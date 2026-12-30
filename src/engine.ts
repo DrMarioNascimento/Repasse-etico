@@ -516,25 +516,83 @@ export function drawGrid(ctx: CanvasRenderingContext2D, w: World, cell: number) 
   }
 }
 
+const EIXO = "#9a8c7d";
+const ML = 30; // margem para os números da esquerda
+const MR = 30; // margem para o valor atual, na ponta da curva
+const MB = 13; // margem para o número da geração
+
+function teto(v: number, degraus: number[]) {
+  for (const d of degraus) if (v <= d) return d;
+  return degraus[degraus.length - 1]!;
+}
+
+function geracoes(ctx: CanvasRenderingContext2D, w: World, xDe: (i: number) => number, y: number) {
+  const inicio = w.gen - (w.hist.length - 1);
+  ctx.fillStyle = EIXO;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  for (let i = 0; i < HIST; i += 20) ctx.fillText(String(inicio + i), xDe(i), y);
+}
+
+/**
+ * Um gráfico, duas faixas separadas por um corte: em cima quem já viu ou corrigiu
+ * (0 a 240 pessoas), embaixo quem está repassando, com escala própria.
+ * Assim a curva pequena não some e as duas mostram número de pessoas.
+ */
 export function drawSpark(ctx: CanvasRenderingContext2D, w: World, width: number, height: number) {
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = "#0b0907";
   ctx.fillRect(0, 0, width, height);
-  const line = (data: number[], color: string) => {
-    if (data.length < 2) return;
+  const n = w.cells.length;
+  const x0 = ML;
+  const x1 = width - MR;
+  const xDe = (i: number) => x0 + (i / (HIST - 1)) * (x1 - x0);
+  const faixa = (height - MB - 6) / 2;
+  ctx.font = "600 10px Inter, system-ui, sans-serif";
+  const desenha = (topo: number, data: number[], color: string, max: number, meio: boolean) => {
+    const base = topo + faixa;
+    const yDe = (v: number) => base - (Math.min(max, v) / max) * (faixa - 5);
+    ctx.fillStyle = EIXO;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText("0", x0 - 5, base - 3);
+    ctx.fillText(String(max), x0 - 5, yDe(max) + 2);
+    if (meio) ctx.fillText(String(max / 2), x0 - 5, yDe(max / 2));
+    ctx.strokeStyle = "#2c251e";
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    data.forEach((v, i) => {
-      const x = (i / (HIST - 1)) * (width - 8) + 4;
-      const y = height - 4 - Math.max(0, Math.min(1, v)) * (height - 8);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+    ctx.moveTo(x0, base);
+    ctx.lineTo(x1, base);
+    ctx.stroke();
+    if (!data.length) return;
+    ctx.beginPath();
+    data.forEach((f, i) => {
+      const y = yDe(f * n);
+      if (i === 0) ctx.moveTo(xDe(i), y);
+      else ctx.lineTo(xDe(i), y);
     });
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.stroke();
+    const ult = Math.round(data[data.length - 1]! * n);
+    ctx.fillStyle = color;
+    ctx.textAlign = "left";
+    ctx.font = "700 11px Inter, system-ui, sans-serif";
+    ctx.fillText(String(ult), xDe(data.length - 1) + 4, Math.max(topo + 6, Math.min(base - 5, yDe(ult))));
+    ctx.font = "600 10px Inter, system-ui, sans-serif";
   };
-  line(w.histSeen, COR.jaViu);
-  line(w.hist, COR.repasse);
+  desenha(2, w.histSeen, COR.jaViu, n, true);
+  const pico = Math.max(0, ...w.hist) * n;
+  desenha(4 + faixa, w.hist, COR.repasse, teto(pico, [10, 20, 40, 80, 120, 240]), false);
+  // o corte entre as duas faixas
+  ctx.setLineDash([2, 3]);
+  ctx.strokeStyle = "#5a4e42";
+  ctx.beginPath();
+  ctx.moveTo(4, 3 + faixa);
+  ctx.lineTo(width - 4, 3 + faixa);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  geracoes(ctx, w, xDe, height - 3);
 }
 
 /** Número de alcance passo a passo, com a linha tracejada no 1. */
@@ -544,21 +602,31 @@ export function drawR(ctx: CanvasRenderingContext2D, w: World, width: number, he
   ctx.fillRect(0, 0, width, height);
   // o eixo cresce para a curva nunca sair do gráfico
   const topo = Math.max(2, Math.ceil(Math.max(0, ...w.histR)));
-  const yDe = (v: number) => height - 3 - (Math.min(topo, v) / topo) * (height - 6);
+  const x0 = 18;
+  const x1 = width - 6;
+  const xDe = (i: number) => x0 + (i / (HIST - 1)) * (x1 - x0);
+  const yDe = (v: number) => height - 5 - (Math.min(topo, v) / topo) * (height - 12);
+  ctx.font = "600 10px Inter, system-ui, sans-serif";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = EIXO;
+  ctx.fillText("0", x0 - 5, yDe(0) - 1);
+  ctx.fillText(String(topo), x0 - 5, yDe(topo) + 2);
+  ctx.fillStyle = COR.alcance;
+  ctx.fillText("1", x0 - 5, yDe(1));
   ctx.setLineDash([4, 4]);
   ctx.strokeStyle = "#8a7d70";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(4, yDe(1));
-  ctx.lineTo(width - 4, yDe(1));
+  ctx.moveTo(x0, yDe(1));
+  ctx.lineTo(x1, yDe(1));
   ctx.stroke();
   ctx.setLineDash([]);
   if (w.histR.length < 2) return;
   ctx.beginPath();
   w.histR.forEach((v, i) => {
-    const x = (i / (HIST - 1)) * (width - 8) + 4;
-    if (i === 0) ctx.moveTo(x, yDe(v));
-    else ctx.lineTo(x, yDe(v));
+    if (i === 0) ctx.moveTo(xDe(i), yDe(v));
+    else ctx.lineTo(xDe(i), yDe(v));
   });
   ctx.strokeStyle = COR.alcance;
   ctx.lineWidth = 2;

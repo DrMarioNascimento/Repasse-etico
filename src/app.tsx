@@ -185,11 +185,11 @@ export function App() {
     });
     if (spark) {
       const sw = Math.max(8, (spark.parentElement?.clientWidth ?? stage.clientWidth) - 32);
-      pinta(spark, sw, 44, dpr, (c) => drawSpark(c, world, sw, 44));
+      pinta(spark, sw, 84, dpr, (c) => drawSpark(c, world, sw, 84));
     }
     if (rc) {
       const rw = Math.max(8, rc.parentElement?.clientWidth ?? 120);
-      pinta(rc, rw, 40, dpr, (c) => drawR(c, world, rw, 40));
+      pinta(rc, rw, 52, dpr, (c) => drawR(c, world, rw, 52));
     }
   };
 
@@ -325,9 +325,9 @@ export function App() {
 
         <div className="shrink-0 px-4 pt-2">
           <canvas ref={sparkRef} className="rep-grafico block w-full rounded-lg" aria-hidden="true" />
-          <ul className="mt-1 flex h-4 items-center gap-x-4 text-xs text-quiet" aria-label="Curvas do gráfico">
-            <Item cor={V.repasse}>Repassando</Item>
-            <Item cor={V.jaViu}>Já viram ou corrigiram</Item>
+          <ul className="mt-1 flex h-4 items-center gap-x-3 text-xs text-quiet" aria-label="Curvas do gráfico: em cima, quem já viu ou corrigiu; embaixo, quem está repassando">
+            <Item cor={V.jaViu}>↑ já viram ou corrigiram</Item>
+            <Item cor={V.repasse}>↓ repassando</Item>
           </ul>
         </div>
 
@@ -357,11 +357,11 @@ export function App() {
           <p className="rep-recebeu mb-3" data-recebeu>
             {w.bolhas ? (
               <>
-                Receberam: grupo da esquerda <b>{pc(hud.recebeuA)}</b> · grupo da direita <b>{pc(hud.recebeuB)}</b>
+                Receberam: grupo da esquerda <b>{Math.round(hud.recebeuA * 128)} de 128</b> · grupo da direita <b>{Math.round(hud.recebeuB * 112)} de 112</b>
               </>
             ) : (
               <>
-                Receberam a mensagem: <b>{pc(hud.recebeu)}</b> da grade
+                Receberam a mensagem: <b>{Math.round(hud.recebeu * hud.total)} de {hud.total}</b> pessoas
               </>
             )}
           </p>
@@ -462,7 +462,7 @@ export function App() {
           <p className="rep-trinta mb-3" data-trinta>
             {trinta ? (
               <>
-                Em 30 rodadas: <b>{pc(trinta.media)}</b> receberam, em média (de {pc(trinta.min)} a {pc(trinta.max)})
+                Em 30 rodadas: em média <b>{Math.round(trinta.media * hud.total)} de {hud.total}</b> pessoas receberam (de {Math.round(trinta.min * hud.total)} a {Math.round(trinta.max * hud.total)})
               </>
             ) : (
               "Repetir refaz a mesma rodada. Sortear outra muda a sorte."
@@ -593,7 +593,7 @@ export function App() {
                 <li key={t}>{t}</li>
               ))}
               {boato && w.espiral ? <li>Na espiral do silêncio, quem ouve só repete se vê pelo menos duas pessoas repassando. Sem esse apoio, ouve e se cala.</li> : null}
-              <li>O gráfico de cima mostra a parte da grade em cada estado, geração por geração.</li>
+              <li>O gráfico de cima conta pessoas, geração por geração. Ele tem um corte: a faixa de cima vai de 0 a 240; a de baixo tem escala própria, para a curva de quem repassa não sumir.</li>
             </ul>
           </aside>
 
