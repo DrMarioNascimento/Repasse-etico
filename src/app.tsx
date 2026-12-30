@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { Minus, Pause, Play, Plus, SkipForward } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Hand, Minus, Pause, Play, Plus, SkipForward } from "lucide-react";
+import { useMapa } from "./mapa";
 import {
   COR,
   createWorld,
@@ -67,7 +68,7 @@ export function App() {
   const worldRef = useRef<World | null>(null);
   if (!worldRef.current) worldRef.current = createWorld();
   const playingRef = useRef(false);
-  const zoomRef = useRef(1);
+  const mapaRef = useRef<ReturnType<typeof useMapa> | null>(null);
   const ritmoRef = useRef(1);
   const brushRef = useRef<Cell>(1);
   const cellRef = useRef(12);
@@ -77,7 +78,6 @@ export function App() {
 
   const [hud, setHud] = useState<Hud>(() => readHud(worldRef.current!));
   const [playing, setPlaying] = useState(false);
-  const [zoom, setZoom] = useState(1);
   const [ritmo, setRitmo] = useState(1);
   const [brush, setBrush] = useState<Cell>(1);
   const [, redraw] = useState(0);
@@ -95,15 +95,13 @@ export function App() {
     const spark = sparkRef.current;
     const world = worldRef.current;
     if (!stage || !canvas || !world) return;
-    const availW = stage.clientWidth - 24;
-    const availH = stage.clientHeight;
-    if (availW < 8) return;
-    // No zoom 1 a grade inteira cabe na área, na largura e na altura.
-    const fit = Math.floor(Math.min(availW / world.cols, availH > 8 ? availH / world.rows : availW / world.cols));
-    const cell = Math.round(Math.max(6, fit) * zoomRef.current);
+    // No zoom mínimo a grade inteira cabe na área; daí em diante é como um mapa.
+    const lugar = mapaRef.current?.place();
+    if (!lugar) return;
+    const cell = lugar.cell;
     cellRef.current = cell;
-    const cssW = cell * world.cols;
-    const cssH = cell * world.rows;
+    const cssW = lugar.width;
+    const cssH = lugar.height;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     canvas.style.width = `${cssW}px`;
     canvas.style.height = `${cssH}px`;
@@ -180,23 +178,18 @@ export function App() {
     setPlaying(on);
   };
 
-  const paintAt = (e: PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = Math.floor(((e.clientX - rect.left) / rect.width) * w.cols);
-    const y = Math.floor(((e.clientY - rect.top) / rect.height) * w.rows);
-    stamp(w, x, y, brushRef.current);
-    publish();
-    layout();
-  };
-
-  const changeZoom = (dir: number) => {
-    const next = Math.min(2, Math.max(1, Math.round((zoomRef.current + dir * 0.5) * 10) / 10));
-    zoomRef.current = next;
-    setZoom(next);
-    layout();
-  };
+  const mapa = useMapa({
+    stageRef,
+    canvasRef,
+    dims: () => worldRef.current,
+    onPaint: (casa) => {
+      stamp(w, casa.x, casa.y, brushRef.current);
+      publish();
+      layout();
+    },
+    onView: () => layout(),
+  });
+  mapaRef.current = mapa;
 
   const boato = w.cargo === "boato";
 
@@ -229,42 +222,30 @@ export function App() {
           ))}
         </nav>
 
-        <div className="relative flex min-h-36 flex-1 flex-col">
-        <div ref={stageRef} className="flex min-h-0 flex-1 items-center justify-center overflow-auto px-3">
-          <canvas
-            ref={canvasRef}
-            className="rep-grade touch-none"
-            role="application"
-            aria-label="grade. Arraste para pintar."
-            onPointerDown={(e) => {
-              if (e.button !== 0 && e.pointerType === "mouse") return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              paintAt(e);
-            }}
-            onPointerMove={(e) => {
-              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-              paintAt(e);
-            }}
-          />
-        </div>
-          <div className="absolute right-2 bottom-1 flex flex-col gap-2">
-            <button
-              type="button"
-              aria-label="Aumentar zoom"
-              disabled={zoom >= 2}
-              onClick={() => changeZoom(1)}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-sheet text-cream disabled:opacity-40"
-            >
+        <div className="flex min-h-36 flex-1 items-stretch gap-1 pr-2 pl-1">
+          <div ref={stageRef} className="rep-mapa relative min-w-0 flex-1 touch-none overflow-hidden" {...mapa.eventos}>
+            <canvas
+              ref={canvasRef}
+              className="rep-grade absolute top-0 left-0"
+              role="application"
+              aria-label={mapa.mover ? "grade. Arraste para mover." : "grade. Arraste para pintar. Use dois dedos para aproximar e mover."}
+            />
+          </div>
+          <div className="flex shrink-0 flex-col items-center justify-center gap-2">
+            <button type="button" onClick={mapa.aproxima} disabled={mapa.limite === "max"} aria-label="Aproximar" className="flex h-10 w-10 items-center justify-center rounded-full bg-sheet text-cream disabled:opacity-40">
               <Plus size={18} />
+            </button>
+            <button type="button" onClick={mapa.afasta} disabled={mapa.limite === "min"} aria-label="Afastar" className="flex h-10 w-10 items-center justify-center rounded-full bg-sheet text-cream disabled:opacity-40">
+              <Minus size={18} />
             </button>
             <button
               type="button"
-              aria-label="Reduzir zoom"
-              disabled={zoom <= 1}
-              onClick={() => changeZoom(-1)}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-sheet text-cream disabled:opacity-40"
+              onClick={mapa.alternaMover}
+              aria-pressed={mapa.mover}
+              aria-label="Mover a grade com um dedo"
+              className={"flex h-10 w-10 items-center justify-center rounded-full " + (mapa.mover ? "bg-signal text-night" : "bg-sheet text-cream")}
             >
-              <Minus size={18} />
+              <Hand size={18} />
             </button>
           </div>
         </div>

@@ -5,17 +5,47 @@
   if (document.getElementById('sinc-abrir')) return;
 
   const secoes = [
-    ['#e6a23c', 'O que você tem na mão', `
+    ['#f3ecdf', 'O que você tem na mão', `
       <p>Cada quadradinho da grade é uma pessoa num feed. Ninguém enxerga a rede inteira: cada pessoa só vê quem está em volta e segue uma regra simples.</p>
       <p>Você escolhe o que circula. O <strong>boato</strong> é fácil de passar: basta ver alguém repassando. A <strong>cortesia</strong> é mais exigente: a pessoa só adere quando uma parte da vizinhança já aderiu.</p>
       <p>Depois você muda uma coisa por vez (quantos vizinhos bastam, quem aparece para quem, onde entra a correção) e observa o que acontece com o conjunto.</p>`],
 
-    ['#c9a6ff', 'De onde vem a ideia', `
-      <p>Pense numa fofoca na sala. Ninguém combina nada: cada pessoa conta para quem está ao lado, e em pouco tempo a turma inteira sabe.</p>
-      <p>Os matemáticos estudam isso com grades de “células” que mudam conforme as vizinhas, os <strong>autômatos celulares</strong> (von Neumann, anos 1940). O mais famoso é o <strong>Jogo da Vida</strong>, de John Conway, que Martin Gardner apresentou ao público (1970). A lição: regra simples, repetida por muita gente, produz um resultado que ninguém planejou.</p>
-      <p>Nas ciências sociais, Thomas Schelling fez o mesmo com um tabuleiro e mostrou que pequenas escolhas de cada um viram um grande padrão no conjunto (1971).</p>
-      <p>O <strong>boato</strong> foi tratado como uma epidemia: há quem não sabe, quem espalha e quem já sabe e parou de espalhar (Daley e Kendall, 1964). Na versão de Maki e Thompson (1973), quem espalha perde o interesse quando encontra alguém que já sabe. É a regra do boato aqui.</p>
-      <p>Nem tudo passa com um contato só. Mark Granovetter descreveu comportamentos que dependem de <strong>limiar</strong>: a pessoa só entra quando gente suficiente já entrou (1978). Damon Centola e Michael Macy chamaram isso de contágio complexo e mostraram que os atalhos entre pessoas distantes, ótimos para espalhar informação, podem atrapalhar o que precisa de reforço (2007). É a regra da cortesia aqui.</p>`],
+    ['#e6a23c', 'O autor e o Jogo da Vida', `
+      <p>O Jogo da Vida foi criado pelo matemático inglês John Conway (1937–2020), quando trabalhava na Universidade de Cambridge. Ficou conhecido quando Martin Gardner o apresentou na revista <em>Scientific American</em> (1970).</p>
+      <p>O tabuleiro é uma grade de casas. Cada casa está <strong>viva</strong> ou <strong>morta</strong> e olha para as <strong>8 vizinhas</strong> em volta. A cada rodada, todas as casas mudam ao mesmo tempo, seguindo três regras:</p>
+      <p class="sinc-tente"><strong>Sobrevive</strong> a casa viva que tem 2 ou 3 vizinhas vivas.<br><strong>Morre</strong> a casa viva com menos de 2 vizinhas (solidão) ou com mais de 3 (aperto).<br><strong>Nasce</strong> uma casa nova onde há exatamente 3 vizinhas vivas.</p>
+      <p>É um jogo sem jogador: você só escolhe como a grade começa. Depois, ela anda sozinha. Com essas três regras aparecem figuras que ficam paradas, figuras que piscam e figuras que andam pela grade. Ninguém desenhou essas figuras. Elas <strong>emergem</strong> da repetição da regra.</p>
+      <p>Conway chamou o jogo de <em>Life</em> porque o sobe e desce das casas lembra uma população de seres vivos: nasce, cresce, some.</p>`],
+
+    ['#c9a6ff', 'O que é um autômato celular', `
+      <p>O Jogo da Vida é o exemplo mais famoso de <strong>autômato celular</strong>. A ideia nasceu com John von Neumann, que queria saber se uma máquina conseguiria fazer cópias de si mesma (anos 1940).</p>
+      <p>Todo autômato celular tem cinco peças:</p>
+      <p class="sinc-tente"><strong>Casa</strong>: cada quadradinho da grade.<br><strong>Estado</strong>: como a casa está agora (viva ou morta, por exemplo).<br><strong>Vizinhança</strong>: quem a casa enxerga.<br><strong>Regra</strong>: o que a casa faz conforme o estado das vizinhas.<br><strong>Geração</strong>: a rodada em que todas mudam juntas.</p>
+      <p>Pense na “ola” do estádio. Cada pessoa é uma casa. O estado é sentada ou em pé. A vizinhança é quem está ao lado. A regra é: “se a pessoa do lado levantou, eu levanto e depois sento”. Ninguém comanda, e a onda dá a volta no estádio.</p>
+      <p>Trocando os estados, a vizinhança e a regra, a mesma grade serve para estudar fogo em floresta, trânsito, epidemia, boato e tecido vivo.</p>`],
+
+    ['#9db4ff', 'Do tabuleiro às pessoas', `
+      <p>Nas ciências sociais, Thomas Schelling usou um tabuleiro parecido e mostrou que pequenas escolhas de cada pessoa viram um grande padrão no conjunto (1971).</p>
+      <p>O <strong>boato</strong> foi tratado como uma epidemia: há quem não sabe, quem espalha e quem já sabe e parou de espalhar (Daley e Kendall, 1964). Na versão de Maki e Thompson (1973), quem espalha perde o interesse quando encontra alguém que já sabe.</p>
+      <p>Nem tudo passa com um contato só. Mark Granovetter descreveu comportamentos que dependem de <strong>limiar</strong>: a pessoa só entra quando gente suficiente já entrou (1978). Damon Centola e Michael Macy chamaram isso de contágio complexo e mostraram que os atalhos entre pessoas distantes, ótimos para espalhar informação, podem atrapalhar o que precisa de reforço (2007).</p>`],
+
+    ['#ff8a70', 'A adaptação para a ética', `
+      <p>O Repasse ético guarda o esqueleto do Jogo da Vida e troca o recheio. Veja o que ficou e o que mudou.</p>
+      <h3 style="--c:#8fd0c4">O que ficou igual</h3>
+      <p>A grade, a rodada em que todas as casas mudam juntas (aqui chamada de geração) e o principal: ninguém comanda a rede.</p>
+      <h3 style="--c:#e6a23c">Os estados</h3>
+      <p>No Jogo da Vida a casa está viva ou morta. Aqui cada casa é uma pessoa em <strong>silêncio</strong>, em <strong>repasse</strong>, que <strong>já viu</strong> e se calou, ou que recebeu a <strong>correção</strong>.</p>
+      <h3 style="--c:#ff8a70">“Nascer” virou repassar</h3>
+      <p>No Jogo da Vida, nasce uma casa com exatamente 3 vizinhas vivas. No boato, quem está em silêncio passa a repassar quando vê vizinhos repassando: 1, 2 ou 3, conforme o λ que você escolhe.</p>
+      <h3 style="--c:#9db4ff">“Morrer” virou se calar</h3>
+      <p>No Jogo da Vida a casa morre e pode nascer de novo. Aqui quem repassa se cala quando percebe que os vizinhos já sabem (α), e não volta a repassar. É a regra de Maki e Thompson.</p>
+      <h3 style="--c:#8fd0c4">A correção</h3>
+      <p>Não existe no Jogo da Vida. Ela passa de vizinho em vizinho, mas só alcança quem ainda está em silêncio. Quem já repassou não “desrepassa”.</p>
+      <h3 style="--c:#c9a6ff">A cortesia</h3>
+      <p>Troca a contagem pela proporção: a pessoa adere quando a parte da vizinhança que já aderiu alcança o limiar θ. É a regra de limiar de Granovetter. Quem aderiu não desiste.</p>
+      <h3 style="--c:#b3a394">A vizinhança</h3>
+      <p>No Jogo da Vida são sempre as 8 casas em volta. Aqui o Círculo usa essas 8, e o Algoritmo acrescenta 2 pessoas distantes, como um feed que mostra gente de fora do seu círculo.</p>
+      <p class="sinc-tente">O que a adaptação significa: cada regra da grade é uma hipótese sobre como as pessoas agem. O resultado do conjunto sai de escolhas individuais. É aí que entra a pergunta sobre a responsabilidade de cada um.</p>`],
 
     ['#8fd0c4', 'O que observar', `
       <h3 style="--c:#e6a23c">Boato · Postagem</h3>
@@ -34,7 +64,7 @@
       <p>Aqui um vizinho só não basta. Com o Algoritmo, cada pessoa passa a ver mais gente, e a mesma quantidade de vizinhos aderindo pesa menos.</p>
       <p class="sinc-tente">Suba θ e veja em que ponto a cortesia para de se espalhar. Depois pinte um grupo maior e tente de novo.</p>`],
 
-    ['#ff8a70', 'A pergunta ética', `
+    ['#e2725b', 'A pergunta ética', `
       <p>No modelo, repassar é uma regra. Na vida, é uma escolha.</p>
       <p>Um estudo com cerca de 126 mil histórias que circularam no Twitter mostrou que as notícias falsas foram mais longe e mais rápido do que as verdadeiras, e que isso se deveu mais às pessoas do que aos robôs (Vosoughi, Roy e Aral, 2018).</p>
       <p>A filósofa Regina Rini analisa o que há de particular em “testemunhar” pelas redes sociais, isto é, em passar adiante algo como se fosse informação (2017).</p>
@@ -59,7 +89,7 @@
         <li>Vosoughi S, Roy D, Aral S. The spread of true and false news online. <em>Science</em>. 2018;359(6380):1146-1151.</li>
       </ol>`],
 
-    ['#f3ecdf', 'Autoria', `
+    ['#d8c4a4', 'Autoria', `
       <p><strong>© Prof. Mário César Nascimento, PhD · Ética Interativa</strong></p>
       <p>Simulador didático para as aulas de Ética. As situações são ilustrativas e não substituem orientação profissional.</p>`]
   ];

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#16130f" />
+    <title>Repasse ético</title>
+    <meta
+      name="description"
+      content="Boato ou cortesia. Modelo de propagação, não um veredito."
+    />
+    <link rel="icon" type="image/svg+xml" href="/Repasse-etico/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="/Repasse-etico/leitura/leitura.css?v=20261230c" />
+    <script type="module" crossorigin src="/Repasse-etico/assets/pages-CdzaZaVp.js"></script>
+    <link rel="stylesheet" crossorigin href="/Repasse-etico/assets/pages-DHlM128P.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="/Repasse-etico/leitura/leitura.js?v=20261230c" defer></script>
+  </body>
+</html>
