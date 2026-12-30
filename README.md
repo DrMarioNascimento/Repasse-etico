@@ -1,6 +1,6 @@
 # Repasse ético
 
-Simulação para aula de ética: boato ou cortesia no feed.
+Simulação para aula de ética: como mensagens se espalham num feed (boato, indignação, emoção, aviso, gentileza e reforço), com freios e duas bolhas.
 
 A página fica em [drmarionascimento.github.io/Repasse-etico](https://drmarionascimento.github.io/Repasse-etico/).
 
@@ -8,7 +8,7 @@ O Sincício, de fisiologia, permanece no repositório próprio.
 
 ## Como está organizado
 
-- `src/engine.ts`: as regras da grade. São as mesmas da primeira versão publicada, conferidas passo a passo contra ela.
+- `src/engine.ts`: as regras da grade, em modelo de chance. Cada multiplicador vem de um artigo citado na Leitura. Com β = 100% e α = 100% o resultado é o mesmo da regra fixa da primeira versão, conferido passo a passo contra ela. A mesma semente repete a mesma rodada.
 - `src/app.tsx` e `src/styles.css`: a tela.
 - `leitura/`: o botão **Leitura** (contexto, origem, o que observar, a pergunta ética, limites do modelo, referências e autoria), o ícone do livro e o rodapé com a assinatura. Fica fora do pacote gerado.
 - `pages.html`: a página de entrada usada na compilação. Ela chama a fonte Inter e os dois arquivos da pasta `leitura/`.

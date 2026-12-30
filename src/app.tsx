@@ -1,20 +1,30 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Hand, Minus, Pause, Play, Plus, SkipForward } from "lucide-react";
+import { Dices, Hand, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from "lucide-react";
 import { useMapa } from "./mapa";
 import {
   COR,
+  EMOCOES,
+  comoBoato,
   createWorld,
   drawGrid,
+  drawR,
   drawSpark,
+  ensaio,
+  gentileza,
   readHud,
-  setCargo,
+  recomecar,
+  reforco,
   setScene,
+  setTipo,
+  sortear,
   stamp,
   step,
-  type Cargo,
   type Cell,
+  type Emocao,
+  type Ensaio,
   type Hud,
   type Scene,
+  type Tipo,
   type World,
 } from "./engine";
 
@@ -24,15 +34,23 @@ const V = {
   repasse: COR.repasse,
   jaViu: COR.jaViu,
   correcao: COR.correcao,
-  lambda: "#ff8a70",
+  beta: "#ff8a70",
   alpha: "#9db4ff",
   theta: "#c9a6ff",
-  ritmo: "#b3a394",
+  mensagem: "#ff9ad5",
+  lembrete: "#5fc4ff",
+  espiral: "#4fd6a0",
+  ponte: COR.ponte,
+  alcance: COR.alcance,
 } as const;
 
-const CARGOS: { id: Cargo; label: string }[] = [
-  { id: "boato", label: "Boato" },
-  { id: "cortesia", label: "Cortesia" },
+const TIPOS: { id: Tipo; label: string }[] = [
+  { id: "neutra", label: "Boato" },
+  { id: "moral", label: "Indignação" },
+  { id: "emocao", label: "Emoção" },
+  { id: "aviso", label: "Aviso" },
+  { id: "gentileza", label: "Gentileza" },
+  { id: "reforco", label: "Reforço" },
 ];
 const CENAS: { id: Scene; label: string }[] = [
   { id: "postagem", label: "Postagem" },
@@ -45,23 +63,64 @@ const PINCEIS: { id: Cell; label: string; cor: string }[] = [
   { id: 2, label: "Já viu", cor: COR.jaViu },
   { id: 0, label: "Apagar", cor: "#4a4035" },
 ];
-const LAMBDAS = [1, 0.5, 0.34];
-const ALPHAS = [1, 0.5, 0.34];
+const BETAS = [1, 0.5, 0.3, 0.2];
+const ALPHAS = [1, 0.5, 0.25];
 const THETAS = [0.25, 0.38, 0.5];
+const PALAVRAS = [0, 1, 2, 3];
+const SENTIR: { id: Emocao; label: string }[] = [
+  { id: "raiva", label: "Raiva" },
+  { id: "admiracao", label: "Admiração" },
+  { id: "ansiedade", label: "Ansiedade" },
+  { id: "tristeza", label: "Tristeza" },
+];
+const ATRASOS = [2, 5, 10];
+const PONTES = [1, 0.5, 0.1];
 const RITMOS = [
   { ms: 520, label: "Lento" },
   { ms: 280, label: "Normal" },
   { ms: 120, label: "Rápido" },
 ];
 
-const vizinhos = (v: number) => Math.max(1, Math.round(1 / v));
 const virgula = (v: number, casas = 2) => v.toFixed(casas).replace(".", ",");
+const pc = (v: number) => `${Math.round(v * 100)}%`;
+const sinal = (f: number) => `${f >= 1 ? "+" : "−"}${Math.abs(Math.round((f - 1) * 100))}%`;
 const cor = (c: string) => ({ "--c": c }) as CSSProperties;
 
 function toneClass(tone: Hud["tone"]) {
   if (tone === "ok") return "bg-teal text-cream";
   if (tone === "warn") return "bg-signal text-night";
   return "bg-rule text-cream";
+}
+
+function guia(w: World): string[] {
+  const base = "Cada quadradinho é uma pessoa. Ela só enxerga quem está em volta.";
+  const sorte = "Cada contato é um sorteio: por isso duas rodadas iguais podem terminar diferentes. Olhe a tendência em 30 rodadas.";
+  const r = "R é quantas pessoas novas cada pessoa que repassava alcançou. Acima de 1 a mensagem cresce; abaixo de 1 ela murcha.";
+  if (reforco(w)) {
+    return [
+      "Cada quadradinho é uma pessoa. Ela só adere quando uma parte da vizinhança já aderiu.",
+      "No Círculo a vizinhança tem até 8 pessoas. No Algoritmo entram mais 2, de longe.",
+      "Com mais gente à vista, a mesma quantidade de vizinhos pesa menos na divisão.",
+      r,
+    ];
+  }
+  if (gentileza(w)) {
+    return [
+      base,
+      "Quem recebe um gesto repete o gesto uma vez, com quem está perto.",
+      "A influência do primeiro gesto vai até o terceiro passo. Depois disso, some.",
+      r,
+    ];
+  }
+  const meio =
+    w.tipo === "moral"
+      ? "Cada palavra de indignação soma 20% à chance. Com duas bolhas, esse ganho só vale dentro do próprio grupo."
+      : w.tipo === "emocao"
+        ? "Raiva, admiração e ansiedade agitam e fazem repassar mais. Tristeza desanima e faz repassar menos."
+        : w.tipo === "aviso"
+          ? "O aviso corre do mesmo jeito que o boato. A grade mostra o alcance; se o aviso é justo, quem decide é você."
+          : "Quem está em silêncio pode repetir o boato quando vê alguém repassando. Quem repassa se cala ao perceber que os vizinhos já sabem.";
+  return [base, meio, "A correção passa de vizinho em vizinho, mas só chega a quem ainda está em silêncio.", sorte, r];
 }
 
 export function App() {
@@ -75,11 +134,13 @@ export function App() {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sparkRef = useRef<HTMLCanvasElement>(null);
+  const rRef = useRef<HTMLCanvasElement>(null);
 
   const [hud, setHud] = useState<Hud>(() => readHud(worldRef.current!));
   const [playing, setPlaying] = useState(false);
   const [ritmo, setRitmo] = useState(1);
   const [brush, setBrush] = useState<Cell>(1);
+  const [trinta, setTrinta] = useState<Ensaio | null>(null);
   const [, redraw] = useState(0);
 
   const w = worldRef.current!;
@@ -89,10 +150,27 @@ export function App() {
     redraw((n) => n + 1);
   };
 
+  const pinta = (canvas: HTMLCanvasElement | null, sw: number, sh: number, dpr: number, desenha: (c: CanvasRenderingContext2D) => void) => {
+    if (!canvas) return;
+    canvas.style.width = `${sw}px`;
+    canvas.style.height = `${sh}px`;
+    const bw = Math.floor(sw * dpr);
+    const bh = Math.floor(sh * dpr);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+    const c = canvas.getContext("2d");
+    if (!c) return;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    desenha(c);
+  };
+
   const layout = () => {
     const stage = stageRef.current;
     const canvas = canvasRef.current;
     const spark = sparkRef.current;
+    const rc = rRef.current;
     const world = worldRef.current;
     if (!stage || !canvas || !world) return;
     // No zoom mínimo a grade inteira cabe na área; daí em diante é como um mapa.
@@ -100,38 +178,18 @@ export function App() {
     if (!lugar) return;
     const cell = lugar.cell;
     cellRef.current = cell;
-    const cssW = lugar.width;
-    const cssH = lugar.height;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.style.width = `${cssW}px`;
-    canvas.style.height = `${cssH}px`;
-    const bw = Math.floor(cssW * dpr);
-    const bh = Math.floor(cssH * dpr);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    if (canvas.width !== bw || canvas.height !== bh) {
-      canvas.width = bw;
-      canvas.height = bh;
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    drawGrid(ctx, world, cell);
+    pinta(canvas, lugar.width, lugar.height, dpr, (ctx) => {
+      ctx.imageSmoothingEnabled = false;
+      drawGrid(ctx, world, cell);
+    });
     if (spark) {
       const sw = Math.max(8, (spark.parentElement?.clientWidth ?? stage.clientWidth) - 32);
-      const sh = 44;
-      spark.style.width = `${sw}px`;
-      spark.style.height = `${sh}px`;
-      const sbw = Math.floor(sw * dpr);
-      const sbh = Math.floor(sh * dpr);
-      if (spark.width !== sbw || spark.height !== sbh) {
-        spark.width = sbw;
-        spark.height = sbh;
-      }
-      const sctx = spark.getContext("2d");
-      if (sctx) {
-        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawSpark(sctx, world, sw, sh);
-      }
+      pinta(spark, sw, 44, dpr, (c) => drawSpark(c, world, sw, 44));
+    }
+    if (rc) {
+      const rw = Math.max(8, rc.parentElement?.clientWidth ?? 120);
+      pinta(rc, rw, 40, dpr, (c) => drawR(c, world, rw, 40));
     }
   };
 
@@ -178,6 +236,20 @@ export function App() {
     setPlaying(on);
   };
 
+  /** muda uma variável sem voltar ao começo */
+  const ajusta = (f: () => void) => {
+    f();
+    setTrinta(null);
+    publish();
+  };
+  /** muda algo que exige voltar ao começo da cena */
+  const volta = (f: () => void) => {
+    f();
+    play(false);
+    setTrinta(null);
+    publish();
+  };
+
   const mapa = useMapa({
     stageRef,
     canvasRef,
@@ -191,7 +263,12 @@ export function App() {
   });
   mapaRef.current = mapa;
 
-  const boato = w.cargo === "boato";
+  const ref = reforco(w);
+  const gen = gentileza(w);
+  const boato = comoBoato(w);
+  const moral = w.tipo === "moral";
+  const emo = w.tipo === "emocao";
+  const resposta = boato && w.scene === "resposta";
 
   return (
     <main className="flex h-dvh justify-center overflow-hidden bg-night text-cream">
@@ -204,20 +281,16 @@ export function App() {
           <p className="mt-1 min-h-[2.75em] text-sm leading-snug text-quiet max-[340px]:min-h-[4.125em]">{hud.goal}</p>
         </header>
 
-        <nav className="flex shrink-0 gap-2 px-4 pb-2" aria-label="O que está sendo repassado">
-          {CARGOS.map((c) => (
+        <nav className="grid shrink-0 grid-cols-3 gap-1.5 px-4 pb-2" aria-label="O que está sendo repassado">
+          {TIPOS.map((t) => (
             <button
-              key={c.id}
+              key={t.id}
               type="button"
-              aria-pressed={w.cargo === c.id}
-              onClick={() => {
-                setCargo(w, c.id);
-                play(false);
-                publish();
-              }}
-              className={"h-11 flex-1 rounded-full text-sm font-semibold " + (w.cargo === c.id ? "bg-cream text-night" : "bg-sheet text-cream")}
+              aria-pressed={w.tipo === t.id}
+              onClick={() => volta(() => setTipo(w, t.id))}
+              className={"rep-tipo h-9 rounded-full text-sm font-semibold " + (w.tipo === t.id ? "bg-cream text-night" : "bg-sheet text-cream")}
             >
-              {c.label}
+              {t.label}
             </button>
           ))}
         </nav>
@@ -270,30 +343,68 @@ export function App() {
             <Card label="Correção" value={hud.correction} c={V.correcao} />
           </dl>
 
+          <div className="rep-alcance mb-3" style={cor(V.alcance)} aria-label="Número de alcance">
+            <div className="rep-alcance-num">
+              <span>Alcance R</span>
+              <b data-r>{hud.r === null ? "–" : virgula(hud.r, 1)}</b>
+            </div>
+            <div className="min-w-0 flex-1">
+              <canvas ref={rRef} className="block rounded-md" aria-hidden="true" />
+              <p className="rep-alcance-nota">linha tracejada: R = 1</p>
+            </div>
+          </div>
+
+          <p className="rep-recebeu mb-3" data-recebeu>
+            {w.bolhas ? (
+              <>
+                Receberam: grupo da esquerda <b>{pc(hud.recebeuA)}</b> · grupo da direita <b>{pc(hud.recebeuB)}</b>
+              </>
+            ) : (
+              <>
+                Receberam a mensagem: <b>{pc(hud.recebeu)}</b> da grade
+              </>
+            )}
+          </p>
+
           <div className="rep-conta mb-3">
-            {boato ? (
+            {ref ? (
               <>
                 <p className="rep-formula">
-                  Δ = <b style={cor(V.lambda)}>λ</b> · <b style={cor(V.silencio)}>silêncio</b> · <b style={cor(V.repasse)}>repasse</b> −{" "}
-                  <b style={cor(V.alpha)}>α</b> · <b style={cor(V.repasse)}>repasse</b> · <b style={cor(V.jaViu)}>já sabem</b>
+                  adere se <b style={cor(V.repasse)}>vizinhos repassando</b> ÷ vizinhança ≥ <b style={cor(V.theta)}>θ</b>, com chance <b style={cor(V.beta)}>β</b>
                 </p>
                 <p className="rep-vivo">
-                  agora <b style={cor(V.lambda)}>+{virgula(hud.rise, 1)}</b> e <b style={cor(V.alpha)}>−{virgula(hud.fall, 1)}</b> por passo
+                  agora <b style={cor(V.theta)}>θ = {virgula(w.theta)}</b> · <b style={cor(V.beta)}>β = {pc(w.beta)}</b> · vizinhança de {w.alcance ? "até 10" : "até 8"}
+                </p>
+              </>
+            ) : gen ? (
+              <>
+                <p className="rep-formula">
+                  cada gesto passa adiante com chance <b style={cor(V.beta)}>β</b>, por até <b style={cor(V.mensagem)}>3 passos</b>
+                </p>
+                <p className="rep-vivo">
+                  agora <b style={cor(V.beta)}>{pc(hud.pDentro)}</b> por contato
                 </p>
               </>
             ) : (
               <>
                 <p className="rep-formula">
-                  passa se <b style={cor(V.repasse)}>vizinhos repassando</b> ÷ vizinhança ≥ <b style={cor(V.theta)}>θ</b>
+                  chance por contato = <b style={cor(V.beta)}>β</b> × <b style={cor(V.mensagem)}>mensagem</b> × <b style={cor(V.lembrete)}>lembrete</b> ×{" "}
+                  <b style={cor(V.ponte)}>ponte</b>
                 </p>
                 <p className="rep-vivo">
-                  agora <b style={cor(V.theta)}>θ = {virgula(w.theta)}</b> · vizinhança de {w.alcance ? "até 10" : "até 8"}
+                  agora <b style={cor(V.beta)}>{pc(hud.pDentro)}</b> por contato
+                  {w.bolhas ? (
+                    <>
+                      {" "}
+                      · entre bolhas <b style={cor(V.ponte)}>{pc(hud.pFora)}</b>
+                    </>
+                  ) : null}
                 </p>
               </>
             )}
           </div>
 
-          <div className="mb-3 flex items-center gap-2">
+          <div className="mb-2 flex items-center gap-2">
             <button
               type="button"
               onClick={() => play(!playing)}
@@ -328,90 +439,124 @@ export function App() {
             </button>
           </div>
 
-          <Grupo titulo="Cena">
+          <div className="mb-1.5 flex gap-2">
+            <button type="button" onClick={() => volta(() => recomecar(w))} className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-night text-xs text-cream">
+              <RotateCcw size={15} />
+              Repetir
+            </button>
+            <button type="button" onClick={() => volta(() => sortear(w))} className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-night text-xs text-cream">
+              <Dices size={15} />
+              Sortear outra
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                play(false);
+                setTrinta(ensaio(w, 30));
+              }}
+              className="flex h-11 min-w-0 flex-1 items-center justify-center rounded-full bg-night text-xs text-cream"
+            >
+              Rodar 30 vezes
+            </button>
+          </div>
+          <p className="rep-trinta mb-3" data-trinta>
+            {trinta ? (
+              <>
+                Em 30 rodadas: <b>{pc(trinta.media)}</b> receberam, em média (de {pc(trinta.min)} a {pc(trinta.max)})
+              </>
+            ) : (
+              "Repetir refaz a mesma rodada. Sortear outra muda a sorte."
+            )}
+          </p>
+
+          <Grupo titulo="Cena" apagado={ref}>
             {CENAS.map((c) => (
-              <Opcao
-                key={c.id}
-                ativo={boato && w.scene === c.id}
-                onClick={() => {
-                  setScene(w, c.id);
-                  play(false);
-                  publish();
-                }}
-              >
+              <Opcao key={c.id} ativo={!ref && w.scene === c.id} onClick={() => volta(() => setScene(w, c.id))}>
                 {c.label}
               </Opcao>
             ))}
           </Grupo>
 
           <Grupo titulo="Quem cada pessoa vê">
-            <Opcao
-              ativo={w.alcance === 0}
-              onClick={() => {
-                w.alcance = 0;
-                publish();
-              }}
-            >
+            <Opcao ativo={w.alcance === 0} onClick={() => ajusta(() => (w.alcance = 0))}>
               Círculo
             </Opcao>
-            <Opcao
-              ativo={w.alcance === 1}
-              onClick={() => {
-                w.alcance = 1;
-                publish();
-              }}
-            >
+            <Opcao ativo={w.alcance === 1} onClick={() => ajusta(() => (w.alcance = 1))}>
               Algoritmo
             </Opcao>
           </Grupo>
 
-          <Grupo titulo="λ · vizinhos repassando para repetir" c={V.lambda} apagado={!boato}>
-            {LAMBDAS.map((v) => (
-              <Opcao
-                key={v}
-                c={V.lambda}
-                disabled={!boato}
-                ativo={boato && w.lambda === v}
-                onClick={() => {
-                  w.lambda = v;
-                  publish();
-                }}
-              >
-                {vizinhos(v)} viz.
+          <Grupo titulo="β · chance de repassar a cada contato" c={V.beta}>
+            {BETAS.map((v) => (
+              <Opcao key={v} c={V.beta} ativo={w.beta === v} onClick={() => ajusta(() => (w.beta = v))}>
+                {pc(v)}
               </Opcao>
             ))}
           </Grupo>
 
-          <Grupo titulo="α · vizinhos que já sabem para calar" c={V.alpha} apagado={!boato}>
+          <Grupo titulo="α · chance de se calar ao ver quem já sabe" c={V.alpha} apagado={!boato}>
             {ALPHAS.map((v) => (
-              <Opcao
-                key={v}
-                c={V.alpha}
-                disabled={!boato}
-                ativo={boato && w.alpha === v}
-                onClick={() => {
-                  w.alpha = v;
-                  publish();
-                }}
-              >
-                {vizinhos(v)} viz.
+              <Opcao key={v} c={V.alpha} disabled={!boato} ativo={boato && w.alpha === v} onClick={() => ajusta(() => (w.alpha = v))}>
+                {pc(v)}
               </Opcao>
             ))}
           </Grupo>
 
-          <Grupo titulo="θ · parte da vizinhança para aderir" c={V.theta} apagado={boato}>
+          <Grupo titulo="θ · parte da vizinhança para aderir" c={V.theta} apagado={!ref}>
             {THETAS.map((v) => (
-              <Opcao
-                key={v}
-                c={V.theta}
-                disabled={boato}
-                ativo={!boato && w.theta === v}
-                onClick={() => {
-                  w.theta = v;
-                  publish();
-                }}
-              >
+              <Opcao key={v} c={V.theta} disabled={!ref} ativo={ref && w.theta === v} onClick={() => ajusta(() => (w.theta = v))}>
                 {virgula(v)}
+              </Opcao>
+            ))}
+          </Grupo>
+
+          <Grupo titulo="Palavras de indignação na mensagem · +20% cada" c={V.mensagem} apagado={!moral}>
+            {PALAVRAS.map((v) => (
+              <Opcao key={v} c={V.mensagem} disabled={!moral} ativo={moral && w.palavras === v} onClick={() => ajusta(() => (w.palavras = v))}>
+                {v}
+              </Opcao>
+            ))}
+          </Grupo>
+
+          <Grupo titulo="Emoção que a mensagem provoca" c={V.mensagem} apagado={!emo}>
+            {SENTIR.map((e) => (
+              <Opcao key={e.id} pequeno dupla c={V.mensagem} disabled={!emo} ativo={emo && w.emocao === e.id} onClick={() => ajusta(() => (w.emocao = e.id))}>
+                <span>{e.label}</span>
+                <span className="tabular-nums">{sinal(EMOCOES[e.id])}</span>
+              </Opcao>
+            ))}
+          </Grupo>
+
+          <Grupo titulo="Freios" apagado={!boato}>
+            <Opcao pequeno c={V.lembrete} disabled={!boato} ativo={boato && w.lembrete === 1} onClick={() => ajusta(() => (w.lembrete = w.lembrete ? 0 : 1))}>
+              Lembrete de conferir · −10%
+            </Opcao>
+            <Opcao pequeno c={V.espiral} disabled={!boato} ativo={boato && w.espiral === 1} onClick={() => volta(() => ((w.espiral = w.espiral ? 0 : 1), recomecar(w)))}>
+              Espiral do silêncio
+            </Opcao>
+          </Grupo>
+
+          <Grupo titulo="Correção chega depois de (na cena Resposta)" c={V.correcao} apagado={!resposta}>
+            {ATRASOS.map((v) => (
+              <Opcao key={v} c={V.correcao} disabled={!resposta} ativo={resposta && w.atraso === v} onClick={() => volta(() => ((w.atraso = v), recomecar(w)))}>
+                {v} passos
+              </Opcao>
+            ))}
+          </Grupo>
+
+          <Grupo titulo="Grupos">
+            <Opcao ativo={w.bolhas === 0} onClick={() => ajusta(() => (w.bolhas = 0))}>
+              Um grupo só
+            </Opcao>
+            <Opcao ativo={w.bolhas === 1} onClick={() => ajusta(() => (w.bolhas = 1))}>
+              Duas bolhas
+            </Opcao>
+          </Grupo>
+
+          <Grupo titulo="Ponte · quanto da chance passa de uma bolha para a outra" c={V.ponte} apagado={!w.bolhas}>
+            {PONTES.map((v) => (
+              <Opcao key={v} c={V.ponte} disabled={!w.bolhas} ativo={w.bolhas === 1 && w.ponte === v} onClick={() => ajusta(() => (w.ponte = v))}>
+                {pc(v)}
               </Opcao>
             ))}
           </Grupo>
@@ -438,26 +583,17 @@ export function App() {
             <Item cor={V.repasse}>Repasse</Item>
             <Item cor={V.jaViu}>Já viu</Item>
             <Item cor={V.correcao}>Correção</Item>
+            <Item cor={V.alcance}>Alcance R</Item>
           </ul>
 
           <aside className="rep-guia mt-3" aria-label="Como interpretar">
             <h2>Como interpretar</h2>
             <ul>
-              {boato ? (
-                <>
-                  <li>Cada quadradinho é uma pessoa. Ela só enxerga quem está em volta.</li>
-                  <li>Quem está em silêncio repete o boato quando vê vizinhos repassando. Quem repassa se cala quando percebe que os vizinhos já sabem.</li>
-                  <li>A correção passa de vizinho em vizinho, mas só chega a quem ainda está em silêncio.</li>
-                  <li>Na conta, “já sabem” soma quem repassa, quem já viu e quem corrigiu.</li>
-                </>
-              ) : (
-                <>
-                  <li>Cada quadradinho é uma pessoa. Ela só adere quando uma parte da vizinhança já aderiu.</li>
-                  <li>No Círculo a vizinhança tem até 8 pessoas. No Algoritmo entram mais 2, de longe.</li>
-                  <li>Com mais gente à vista, a mesma quantidade de vizinhos pesa menos na divisão.</li>
-                </>
-              )}
-              <li>O gráfico mostra a parte da grade em cada estado, geração por geração.</li>
+              {guia(w).map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+              {boato && w.espiral ? <li>Na espiral do silêncio, quem ouve só repete se vê pelo menos duas pessoas repassando. Sem esse apoio, ouve e se cala.</li> : null}
+              <li>O gráfico de cima mostra a parte da grade em cada estado, geração por geração.</li>
             </ul>
           </aside>
 
@@ -493,6 +629,7 @@ function Opcao({
   ativo,
   disabled,
   pequeno,
+  dupla,
   c,
   onClick,
   children,
@@ -500,6 +637,7 @@ function Opcao({
   ativo: boolean;
   disabled?: boolean;
   pequeno?: boolean;
+  dupla?: boolean;
   c?: string;
   onClick: () => void;
   children: ReactNode;
@@ -512,7 +650,8 @@ function Opcao({
       onClick={onClick}
       style={c ? cor(c) : undefined}
       className={
-        "flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1 " +
+        "flex h-11 min-w-0 flex-1 items-center justify-center rounded-full px-1 leading-tight " +
+        (dupla ? "flex-col " : "gap-1 ") +
         (pequeno ? "text-xs " : "text-sm ") +
         (ativo ? (c ? "rep-ativo-cor font-semibold text-night" : "bg-signal font-semibold text-night") : "bg-night text-cream")
       }
